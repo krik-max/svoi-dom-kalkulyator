@@ -611,7 +611,7 @@ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
    Падает на SVG-эскиз, если WebGL/Three недоступны.
    ======================================================== */
 let R=null, USE3D=false;
-function facadeColor(f){return {kirpich:0xC3AD8C,shtukaturka:0xDBD3C3,fibrocement:0x9AA1A5,none:0x8C8880}[f];}
+function facadeColor(f){return {kirpich:0xC08A5E,shtukaturka:0xEBE4D7,fibrocement:0x383C40,none:0xC4C6C2}[f];}
 function init3D(){
   if(typeof THREE==="undefined") return false;
   try{
@@ -621,7 +621,7 @@ function init3D(){
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.outputEncoding=THREE.sRGBEncoding;
-    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;
     const scene=new THREE.Scene();
     const camera=new THREE.PerspectiveCamera(36,1,0.1,400);
     camera.position.set(17,11,20);
@@ -633,8 +633,18 @@ function init3D(){
     scene.add(key);
     const fill=new THREE.DirectionalLight(0xbcd2ff,0.45);fill.position.set(-16,9,-4);scene.add(fill);
     const rim=new THREE.DirectionalLight(0xffffff,0.7);rim.position.set(-8,12,-18);scene.add(rim);
-    const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.ShadowMaterial({opacity:0.26}));
-    ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+    // участок + озеленение (в стиле рендеров: дом в природе)
+    const grass=new THREE.Mesh(new THREE.CircleGeometry(27,64),new THREE.MeshStandardMaterial({color:0x1e2a20,roughness:1}));
+    grass.rotation.x=-Math.PI/2;grass.position.y=-0.02;grass.receiveShadow=true;scene.add(grass);
+    const pad=new THREE.Mesh(new THREE.CircleGeometry(13,48),new THREE.MeshStandardMaterial({color:0x33352f,roughness:.96}));
+    pad.rotation.x=-Math.PI/2;pad.receiveShadow=true;scene.add(pad);
+    const spill=new THREE.PointLight(0xffb267,0.75,36,2);spill.position.set(0,2.8,9);scene.add(spill);
+    (function trees(){const cm=new THREE.MeshStandardMaterial({color:0x27351f,roughness:1,flatShading:true});
+      function conifer(x,z,s){const t=new THREE.Group();
+        const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.11*s,0.17*s,0.9*s,6),new THREE.MeshStandardMaterial({color:0x3a2f27,roughness:1}));tr.position.y=0.45*s;tr.castShadow=true;t.add(tr);
+        [[1.5,1.6],[1.1,2.55],[0.68,3.4]].forEach(([r,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r*s,1.6*s,7),cm);c.position.y=y*s;c.castShadow=true;t.add(c);});
+        t.position.set(x,0,z);scene.add(t);}
+      conifer(-11,-8.5,1.2);conifer(11.5,-10,1.45);conifer(10,6.5,0.95);conifer(-10.5,7,1.05);})();
     let controls=null;
     if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.minDistance=13;controls.maxDistance=48;controls.minPolarAngle=.32;controls.maxPolarAngle=1.44;controls.autoRotate=true;controls.autoRotateSpeed=.6;controls.target.set(0,2.4,0);
       controls.addEventListener("start",()=>{controls.autoRotate=false;const h=$("#rotHint");if(h)h.style.opacity="0";});}
@@ -672,8 +682,8 @@ function buildHouse(st){
   const fh=3.0, H=fh*(f2?2:1);
   const wallMat=mkMat(facadeColor(st.facade),st.facade==="shtukaturka"?0.95:0.82);
   const trimMat=mkMat(0x2b2b2f,0.65);
-  const roofMat=mkMat(st.roof==="ploskaya"?0x2f2f34:0x24222a,0.8);roofMat.side=THREE.DoubleSide;roofMat.flatShading=true;
-  const glassMat=new THREE.MeshStandardMaterial({color:0x0e1820,roughness:0.06,metalness:0.1,emissive:0x0b141c});glassMat.envMapIntensity=1.1;
+  const roofMat=mkMat(st.roof==="ploskaya"?0x202227:0x161619,0.52,0.24);roofMat.side=THREE.DoubleSide;roofMat.flatShading=true;
+  const glassMat=new THREE.MeshStandardMaterial({color:0x1a2832,roughness:0.08,metalness:0.0,emissive:0xff9d4d,emissiveIntensity:0.5});glassMat.envMapIntensity=1.25;
   // стены
   const walls=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),wallMat);walls.position.y=H/2;walls.castShadow=true;walls.receiveShadow=true;g.add(walls);
   // цоколь
@@ -690,7 +700,7 @@ function buildHouse(st){
   // окна: количество от ширины фасада, равномерно и центрировано; на 1-м уровне центр отдан под дверь
   const nWin=clamp(Math.round(w/2.8),2,6);
   const rows=f2?[fh*0.5,fh+fh*0.5]:[fh*0.48];
-  const z=d/2+0.06, innerW=w*0.74, ww=Math.min(1.3,innerW/nWin*0.62), wh=1.45;
+  const z=d/2+0.06, innerW=w*0.68, ww=Math.min(1.8,innerW/nWin*0.74), wh=1.9;
   rows.forEach((ry,ri)=>{for(let i=0;i<nWin;i++){const x=nWin===1?0:(-innerW/2+innerW/(nWin-1)*i);
     if(ri===0 && Math.abs(x)<1.2) continue;
     const fr=new THREE.Mesh(new THREE.BoxGeometry(ww+0.16,wh+0.16,0.1),trimMat);fr.position.set(x,ry,z-0.02);fr.castShadow=true;g.add(fr);
