@@ -327,6 +327,8 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
 }
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><div class="vig"></div></div>
@@ -824,12 +826,69 @@ function smetaText(mgr){
   else t+=`\nРасчёт автоматический и предварительный. Точную стоимость менеджер проработает после осмотра участка и проекта.\n`;
   return t;
 }
-function downloadSmeta(){
+function downloadTxt(){
   const text=smetaText(false);
-  const fn=`Смета_СвойДом_${state.area}м2_${(TIER_LABEL[state.tier]||"").replace(/\s+/g,"-")}.txt`;
   const blob=new Blob([text],{type:"text/plain;charset=utf-8"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
-  a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  a.href=url;a.download=`Смета_СвойДом_${state.area}м2.txt`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function buildSmetaSheet(){
+  const r=compute(state);
+  const L={gazobeton:"газобетон D500",kirpich:"кирпич",karkas:"каркас"},
+        RF={dvuskat:"двускатная",valm:"четырёхскатная",ploskaya:"плоская",slozhnaya:"сложная"},
+        FC={kirpich:"облицовочный кирпич",shtukaturka:"штукатурка",fibrocement:"фиброцем. панели",none:"без отделки"},
+        RG={mo:"Москва и область",tver:"Тверь и область",bali:"Бали"};
+  const addons=[...state.addons].map(x=>x==="terrace"?"терраса":"гараж");
+  const logo=document.querySelector(".logo .logo-svg").cloneNode(true);
+  logo.querySelectorAll('[fill="#F5F3EE"]').forEach(n=>n.setAttribute("fill","#17191D"));
+  logo.removeAttribute("class"); logo.setAttribute("style","height:30px;width:auto;display:block");
+  const today=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+  const rows=[["Фундамент",r.stageP.foundation],["Стены ("+L[state.walls]+")",r.stageP.walls],
+    ["Перекрытия",r.stageP.floors],["Крыша ("+RF[state.roof]+")",r.stageP.roof],["Фасад ("+FC[state.facade]+")",r.stageP.facade]];
+  if(r.finP>0) rows.push(["Окна, инженерия и отделка",r.finP]);
+  if(r.addP>0) rows.push(["Дополнения"+(addons.length?" ("+addons.join(", ")+")":""),r.addP]);
+  const rowsHtml=rows.map(([n,v])=>`<tr><td style="padding:13px 0;border-bottom:1px solid #eee7da;color:#45443f">${n}</td><td style="padding:13px 0;border-bottom:1px solid #eee7da;text-align:right;font-weight:600;color:#17191D;white-space:nowrap">${fmt(v)} ₽</td></tr>`).join("");
+  const info=[["Стены",L[state.walls]],["Крыша",RF[state.roof]],["Фасад",FC[state.facade]],["Спальни",state.beds],["Санузлы",state.baths],["Срок",r.months+" "+monthWord(r.months)]]
+    .map(([k,v])=>`<div style="background:#fff;border:1px solid #ece8df;border-radius:10px;padding:12px 14px"><div style="font-size:11px;color:#9a978f;text-transform:uppercase;letter-spacing:.08em">${k}</div><div style="font-size:15px;color:#17191D;font-weight:600;margin-top:3px">${v}</div></div>`).join("");
+  const sheet=document.createElement("div");
+  sheet.style.cssText="position:fixed;left:-9999px;top:0;width:794px;background:#FBFAF7;color:#2a2b2e;font-family:Onest,system-ui,sans-serif;box-sizing:border-box";
+  sheet.innerHTML=`<div style="height:8px;background:#D13A20"></div>
+   <div style="padding:46px 54px 40px">
+     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e6e2d9;padding-bottom:22px">
+       <div>${logo.outerHTML}<div style="font-size:12px;color:#8a8780;letter-spacing:.14em;text-transform:uppercase;margin-top:10px;font-weight:700">Предварительная смета</div></div>
+       <div style="text-align:right;font-size:12.5px;color:#8a8780;line-height:1.7">${today}<br>Строительство домов в Твери<br>и Подмосковье</div>
+     </div>
+     <h1 style="font-family:Geologica,sans-serif;font-size:30px;font-weight:700;color:#17191D;margin:28px 0 4px;letter-spacing:-.02em">Дом ${state.area} м² · ${state.floors==="2"?"2 этажа":"1 этаж"}</h1>
+     <div style="font-size:14px;color:#6c6a64;margin-bottom:26px">Уровень готовности: ${TIER_LABEL[state.tier]} · регион: ${RG[state.region]}</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:30px">${info}</div>
+     <table style="width:100%;border-collapse:collapse;font-size:14.5px">
+       <thead><tr><th style="text-align:left;color:#9a978f;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-bottom:10px;border-bottom:2px solid #17191D">Этап</th><th style="text-align:right;color:#9a978f;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-bottom:10px;border-bottom:2px solid #17191D">Стоимость</th></tr></thead>
+       <tbody>${rowsHtml}</tbody>
+     </table>
+     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:24px;background:#17191D;border-radius:14px;padding:22px 26px">
+       <div><div style="font-size:12px;color:#c9c6bf;text-transform:uppercase;letter-spacing:.1em">Итого · ${TIER_LABEL[state.tier]}</div><div style="font-size:13px;color:#9a978f;margin-top:4px">${fmt(r.perM2)} ₽/м²</div></div>
+       <div style="font-family:Geologica,sans-serif;font-size:34px;font-weight:700;color:#F5F3EE">${fmt(r.totalP)} ₽</div>
+     </div>
+     <p style="font-size:11.5px;color:#9a978f;line-height:1.6;margin-top:18px">Расчёт автоматический и предварительный. Точную стоимость менеджер проработает после осмотра участка и проекта; итоговая смета фиксируется в договоре. Эскроу-счёт · 5 лет гарантии · 15 бригад в штате.</p>
+   </div>
+   <div style="background:#17191D;color:#c9c6bf;font-size:12px;padding:16px 54px;display:flex;justify-content:space-between"><span>СК «Свой Дом» · Тверь · Москва и область</span><span>krik-max.github.io/svoi-dom-v3</span></div>`;
+  return sheet;
+}
+async function downloadSmeta(){
+  try{
+    if(!(window.jspdf && window.html2canvas)) throw new Error("libs not loaded");
+    const sheet=buildSmetaSheet(); document.body.appendChild(sheet);
+    await new Promise(res=>setTimeout(res,80));
+    const canvas=await html2canvas(sheet,{scale:2,backgroundColor:"#FBFAF7",useCORS:true});
+    sheet.remove();
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF({unit:"pt",format:"a4"});
+    const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
+    const ratio=Math.min(pw/canvas.width, ph/canvas.height);
+    const iw=canvas.width*ratio, ih=canvas.height*ratio;
+    pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",(pw-iw)/2,0,iw,ih);
+    pdf.save(`Смета_СвойДом_${state.area}м2.pdf`);
+  }catch(e){ downloadTxt(); }
 }
 $("#skipContact").addEventListener("change",()=>{
   const sk=$("#skipContact").checked;$("#fContact").style.opacity=sk?.45:1;$("#inContact").disabled=sk;
