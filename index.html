@@ -117,8 +117,8 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,10,11,.72);backdrop-f
 #houseBox{position:absolute;inset:0}
 #houseBox canvas{display:block;width:100%!important;height:100%!important}
 #houseBox svg{display:block;width:100%;height:100%}
-#houseImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%;opacity:0;transform:scale(1);transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
-#houseImg.on{opacity:1}
+#house3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#house3d:active{cursor:grabbing}
 .viewer .shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.14) 48%,transparent 62%);transform:translateX(-120%);opacity:0}
 .viewer.building .shine{animation:sweep .9s var(--ease)}
 @keyframes sweep{0%{transform:translateX(-120%);opacity:1}100%{transform:translateX(120%);opacity:0}}
@@ -331,6 +331,12 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><div class="vig"></div></div>
@@ -481,7 +487,7 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
       <div class="shine"></div>
       <div class="plabel" id="plabel"><span class="dot"></span><span id="plabelTxt">Ваш дом</span></div>
       <div class="ring" id="ring"><svg width="40" height="40" viewBox="0 0 40 40"><circle class="rc bgc" cx="20" cy="20" r="16"/><circle class="rc fgc" id="ringFg" cx="20" cy="20" r="16"/></svg><div class="pct" id="ringPct">0%</div></div>
-      <div id="houseBox"><img id="houseImg" alt="Визуализация вашего дома" draggable="false"></div>
+      <div id="houseBox"><canvas id="house3d"></canvas></div>
       <div class="pfoot"><span id="pfDim">13 × 15 м</span><span id="pfMat">газобетон · 1 эт.</span></div>
       <div class="hint-rotate" id="rotHint">Визуализация проекта</div>
     </div>
@@ -762,21 +768,20 @@ function updateRing(){
   $("#ringFg").style.strokeDashoffset=RING_C*(1-shown/100);$("#ringPct").textContent=shown+"%";
 }
 const STAGE_LABEL={foundation:"Фундамент",walls:"Стены",floors:"Перекрытия",facade:"Фасад",roof:"Крыша",fin:"Окна и отделка",add:"Дополнения"};
-const HOUSE_IMG_BASE="render_house/";
-function houseImgName(st){return (st.floors==="2"?"two":"one")+"_"+(st.roof==="ploskaya"?"flat":"pitched")+".jpg";}
+// интерактивный 3D-вьюер (house3d.js, window.House3D)
+function map3dFacade(f){return f==="shtukaturka"?"white":f==="fibrocement"?"graphite":f==="kirpich"?"brick":"graphite";}
 function updateHouseImg(st){
-  const img=document.getElementById("houseImg");if(!img)return;
-  const name=houseImgName(st);
-  if(img.getAttribute("data-name")!==name){
-    img.setAttribute("data-name",name);
-    const src=HOUSE_IMG_BASE+name, pre=new Image();
-    img.classList.remove("on");
-    pre.onload=()=>{if(img.getAttribute("data-name")===name){img.src=src;requestAnimationFrame(()=>img.classList.add("on"));}};
-    pre.src=src;
-  }
-  const sc=(0.9+(clamp(st.area,60,400)-60)/340*0.22).toFixed(3);
-  img.style.transform="scale("+sc+")";
+  if(!window.House3D)return;
+  window.House3D.update({
+    area:st.area,
+    floors:st.floors==="2"?2:1,
+    roof:st.roof==="ploskaya"?"flat":"gable",
+    facade:map3dFacade(st.facade),
+    terrace:st.addons&&st.addons.has("terrace"),
+    garage:st.addons&&st.addons.has("garage")
+  });
 }
+window.__house3dReady=function(){try{updateHouseImg(state);}catch(e){}};
 let lastSig="";
 function render(){
   const r=compute(state);
@@ -935,5 +940,6 @@ USE3D=false; updateHouseImg(state);
 areaIn.style.setProperty("--fill",((145-60)/340*100)+"%");
 render();
 </script>
+<script type="module" src="house3d.js"></script>
 </body>
 </html>
