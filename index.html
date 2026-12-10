@@ -117,6 +117,8 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,10,11,.72);backdrop-f
 #houseBox{position:absolute;inset:0}
 #houseBox canvas{display:block;width:100%!important;height:100%!important}
 #houseBox svg{display:block;width:100%;height:100%}
+#houseImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%;opacity:0;transform:scale(1);transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
+#houseImg.on{opacity:1}
 .viewer .shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.14) 48%,transparent 62%);transform:translateX(-120%);opacity:0}
 .viewer.building .shine{animation:sweep .9s var(--ease)}
 @keyframes sweep{0%{transform:translateX(-120%);opacity:1}100%{transform:translateX(120%);opacity:0}}
@@ -461,8 +463,8 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
       <div class="ch"><span class="idx">07 / 07</span><h2>Регион и дополнения</h2></div>
       <p class="hint">Регион влияет на работу и логистику.</p>
       <div class="opts c3" data-group="region" role="group" aria-label="Регион">
-        <button class="opt" data-val="mo" aria-pressed="true"><span class="t">Москва / МО</span></button>
-        <button class="opt" data-val="tver" aria-pressed="false"><span class="t">Тверь и область</span></button>
+        <button class="opt" data-val="tver" aria-pressed="true"><span class="t">Тверь и область</span></button>
+        <button class="opt" data-val="mo" aria-pressed="false"><span class="t">Москва / МО</span></button>
         <button class="opt" data-val="bali" aria-pressed="false"><span class="t">Бали</span><span class="d">по запросу</span></button>
       </div>
       <div style="height:16px"></div>
@@ -479,9 +481,9 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
       <div class="shine"></div>
       <div class="plabel" id="plabel"><span class="dot"></span><span id="plabelTxt">Ваш дом</span></div>
       <div class="ring" id="ring"><svg width="40" height="40" viewBox="0 0 40 40"><circle class="rc bgc" cx="20" cy="20" r="16"/><circle class="rc fgc" id="ringFg" cx="20" cy="20" r="16"/></svg><div class="pct" id="ringPct">0%</div></div>
-      <div id="houseBox"></div>
+      <div id="houseBox"><img id="houseImg" alt="Визуализация вашего дома" draggable="false"></div>
       <div class="pfoot"><span id="pfDim">13 × 15 м</span><span id="pfMat">газобетон · 1 эт.</span></div>
-      <div class="hint-rotate" id="rotHint">↻ покрутите</div>
+      <div class="hint-rotate" id="rotHint">Визуализация проекта</div>
     </div>
 
     <div class="price">
@@ -550,9 +552,6 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 "use strict";
 /* ===== Движок цены: база = смета Одинцово 145.34 м² ===== */
@@ -580,7 +579,7 @@ const TIER_MONTHS={korobka:0,kontur:1.3,kluch:3.4};
 const TIER_LABEL={korobka:"коробку",kontur:"тёплый контур",kluch:"под ключ"};
 const ADDON={terrace:{price:240000,cost:173000},garage:{price:1450000,cost:1131000}};
 const FIN_COST_RATIO=0.74;
-const state={area:145,floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"valm",facade:"kirpich",tier:"kontur",region:"mo",beds:3,baths:2,addons:new Set()};
+const state={area:145,floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"valm",facade:"kirpich",tier:"kontur",region:"tver",beds:3,baths:2,addons:new Set()};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function areaCoef(area){return clamp(Math.pow(REF_AREA/area,0.18),0.82,1.30);}
 function maxBeds(){return clamp(Math.floor((state.area-18)/18),1,6);}
@@ -626,8 +625,8 @@ function init3D(){
     const camera=new THREE.PerspectiveCamera(36,1,0.1,400);
     camera.position.set(17,11,20);
     try{if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(renderer),0.04).texture;}}catch(e){}
-    scene.add(new THREE.HemisphereLight(0xdfe7f2,0x141a16,0.38));
-    const key=new THREE.DirectionalLight(0xfff4e8,2.2);key.position.set(14,20,12);key.castShadow=true;
+    scene.add(new THREE.HemisphereLight(0xcdd8e6,0x12170f,0.24));
+    const key=new THREE.DirectionalLight(0xffe7c6,1.55);key.position.set(13,15,9);key.castShadow=true;
     key.shadow.mapSize.set(1024,1024);key.shadow.camera.near=1;key.shadow.camera.far=80;
     key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;key.shadow.bias=-0.0004;
     scene.add(key);
@@ -754,7 +753,7 @@ let lastTotal=0;
 function animateNum(el,to){const from=lastTotal||to,t0=performance.now(),dur=460;
   function tick(now){const p=Math.min(1,(now-t0)/dur);const v=from+(to-from)*(1-Math.pow(1-p,3));el.textContent=fmt(v)+" ₽";if(p<1)requestAnimationFrame(tick);}
   requestAnimationFrame(tick);lastTotal=to;}
-const DEFAULTS={floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"valm",facade:"kirpich",tier:"kontur",region:"mo"};
+const DEFAULTS={floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"valm",facade:"kirpich",tier:"kontur",region:"tver"};
 const RING_C=2*Math.PI*16;$("#ringFg").style.strokeDasharray=RING_C;
 function updateRing(){
   let touched=0;const keys=Object.keys(DEFAULTS);keys.forEach(k=>{if(state[k]!==DEFAULTS[k])touched++;});
@@ -763,14 +762,28 @@ function updateRing(){
   $("#ringFg").style.strokeDashoffset=RING_C*(1-shown/100);$("#ringPct").textContent=shown+"%";
 }
 const STAGE_LABEL={foundation:"Фундамент",walls:"Стены",floors:"Перекрытия",facade:"Фасад",roof:"Крыша",fin:"Окна и отделка",add:"Дополнения"};
+const HOUSE_IMG_BASE="render_house/";
+function houseImgName(st){return (st.floors==="2"?"two":"one")+"_"+(st.roof==="ploskaya"?"flat":"pitched")+".jpg";}
+function updateHouseImg(st){
+  const img=document.getElementById("houseImg");if(!img)return;
+  const name=houseImgName(st);
+  if(img.getAttribute("data-name")!==name){
+    img.setAttribute("data-name",name);
+    const src=HOUSE_IMG_BASE+name, pre=new Image();
+    img.classList.remove("on");
+    pre.onload=()=>{if(img.getAttribute("data-name")===name){img.src=src;requestAnimationFrame(()=>img.classList.add("on"));}};
+    pre.src=src;
+  }
+  const sc=(0.9+(clamp(st.area,60,400)-60)/340*0.22).toFixed(3);
+  img.style.transform="scale("+sc+")";
+}
 let lastSig="";
 function render(){
   const r=compute(state);
   const sig=[state.area,state.floors,state.roof,state.facade,state.addons.has("terrace"),state.addons.has("garage")].join("|");
   if(sig!==lastSig){
     lastSig=sig;
-    if(USE3D){try{rebuildHouse(state);}catch(e){USE3D=false;$("#houseBox").innerHTML=houseSVG(state);}}
-    else $("#houseBox").innerHTML=houseSVG(state);
+    updateHouseImg(state);
     flashBuilding();
   }
   $("#areaEcho").textContent=state.area;
@@ -918,8 +931,7 @@ async function copy(txt,btn){try{await navigator.clipboard.writeText(txt);const 
 $("#copyBtn").addEventListener("click",e=>copy(smetaText(false),e.target));
 $("#copyMgr").addEventListener("click",e=>copy(smetaText(true),e.target));
 
-USE3D=init3D();
-if(!USE3D){const h=$("#rotHint");if(h)h.style.display="none";}
+USE3D=false; updateHouseImg(state);
 areaIn.style.setProperty("--fill",((145-60)/340*100)+"%");
 render();
 </script>
