@@ -431,8 +431,8 @@ footer{border-top:1px solid var(--hair);padding:24px 0 48px;color:var(--tx3);fon
       <p class="hint">Выбирайте по форме — дом на визуализации сразу меняется.</p>
       <div class="opts c2" data-group="roof" role="group" aria-label="Крыша">
         <button class="opt" data-val="dvuskat" aria-pressed="false"><span class="t">Двускатная</span><span class="d">классика, экономно</span></button>
-        <button class="opt" data-val="valm" aria-pressed="true"><span class="t">Четырёхскатная</span><span class="d">вальмовая, как в проекте</span></button>
-        <button class="opt" data-val="ploskaya" aria-pressed="false"><span class="t">Плоская</span><span class="d">современный стиль</span></button>
+        <button class="opt" data-val="valm" aria-pressed="false"><span class="t">Четырёхскатная</span><span class="d">вальмовая, как в проекте</span></button>
+        <button class="opt" data-val="ploskaya" aria-pressed="true"><span class="t">Плоская</span><span class="d">современный стиль</span></button>
         <button class="opt" data-val="slozhnaya" aria-pressed="false"><span class="t">Сложная</span><span class="d">эркеры, несколько щипцов</span></button>
       </div>
     </section>
@@ -585,7 +585,7 @@ const TIER_MONTHS={korobka:0,kontur:1.3,kluch:3.4};
 const TIER_LABEL={korobka:"коробку",kontur:"тёплый контур",kluch:"под ключ"};
 const ADDON={terrace:{price:240000,cost:173000},garage:{price:1450000,cost:1131000}};
 const FIN_COST_RATIO=0.74;
-const state={area:145,floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"valm",facade:"kirpich",tier:"kontur",region:"tver",beds:3,baths:2,addons:new Set()};
+const state={area:145,floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"ploskaya",facade:"kirpich",tier:"kontur",region:"tver",beds:3,baths:2,addons:new Set()};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function areaCoef(area){return clamp(Math.pow(REF_AREA/area,0.18),0.82,1.30);}
 function maxBeds(){return clamp(Math.floor((state.area-18)/18),1,6);}
@@ -759,7 +759,7 @@ let lastTotal=0;
 function animateNum(el,to){const from=lastTotal||to,t0=performance.now(),dur=460;
   function tick(now){const p=Math.min(1,(now-t0)/dur);const v=from+(to-from)*(1-Math.pow(1-p,3));el.textContent=fmt(v)+" ₽";if(p<1)requestAnimationFrame(tick);}
   requestAnimationFrame(tick);lastTotal=to;}
-const DEFAULTS={floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"valm",facade:"kirpich",tier:"kontur",region:"tver"};
+const DEFAULTS={floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"ploskaya",facade:"kirpich",tier:"kontur",region:"tver"};
 const RING_C=2*Math.PI*16;$("#ringFg").style.strokeDasharray=RING_C;
 function updateRing(){
   let touched=0;const keys=Object.keys(DEFAULTS);keys.forEach(k=>{if(state[k]!==DEFAULTS[k])touched++;});
