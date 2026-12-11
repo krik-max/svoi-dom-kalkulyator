@@ -586,6 +586,9 @@ const TIER_LABEL={korobka:"коробку",kontur:"тёплый контур",kl
 const ADDON={terrace:{price:240000,cost:173000},garage:{price:1450000,cost:1131000}};
 const FIN_COST_RATIO=0.74;
 const state={area:145,floors:"1",soil:"good",foundation:"plita",walls:"gazobeton",roof:"ploskaya",facade:"kirpich",tier:"kontur",region:"tver",beds:3,baths:2,addons:new Set()};
+/* ===== Источник заявки: откуда клиент пришёл (метка src + referrer + ссылка) ===== */
+const LEAD_SRC=(function(){const qp=new URLSearchParams(location.search);return {src:(qp.get("src")||"").slice(0,60),area:qp.get("area")||"",ref:(document.referrer||"").slice(0,200),href:location.href,ts:new Date().toISOString()};})();
+function srcLabel(){const p=[];if(LEAD_SRC.src)p.push("метка: "+LEAD_SRC.src);if(LEAD_SRC.ref)p.push("пришёл со страницы: "+LEAD_SRC.ref);if(!p.length)p.push("прямой заход / закладка");return p.join(" · ");}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function areaCoef(area){return clamp(Math.pow(REF_AREA/area,0.18),0.82,1.30);}
 function maxBeds(){return clamp(Math.floor((state.area-18)/18),1,6);}
@@ -852,7 +855,7 @@ function smetaText(mgr){
   if(r.finP>0)t+=`Окна и отделка: ${fmt(r.finP)} ₽\n`;
   if(r.addP>0)t+=`Дополнения: ${fmt(r.addP)} ₽\n`;
   t+=`——————————————\nИТОГО: ${fmt(r.totalP)} ₽  (${fmt(r.perM2)} ₽/м²)\n`;
-  if(mgr)t+=`\n[ВНУТРЕННЕЕ] Себестоимость: ${fmt(r.totalC)} ₽ (${fmt(r.costM2)} ₽/м²)\nПрибыль: ${fmt(r.profit)} ₽, маржа ${Math.round(r.margin*100)}%\n`;
+  if(mgr)t+=`\n[ВНУТРЕННЕЕ] Себестоимость: ${fmt(r.totalC)} ₽ (${fmt(r.costM2)} ₽/м²)\nПрибыль: ${fmt(r.profit)} ₽, маржа ${Math.round(r.margin*100)}%\nИсточник заявки: ${srcLabel()}\n`;
   else t+=`\nРасчёт автоматический и предварительный. Точную стоимость менеджер проработает после осмотра участка и проекта.\n`;
   return t;
 }
@@ -929,6 +932,13 @@ $("#leadForm").addEventListener("submit",e=>{
   const skip=$("#skipContact").checked;
   const name=$("#inName").value.trim();
   const contact=skip?"":$("#inContact").value.trim();
+  // Лид с источником (готов к отправке на бэкенд: Telegram/почта). Пока — локально.
+  const r=compute(state);
+  const lead={name:name,contact:contact,area:state.area,floors:state.floors,tier:state.tier,
+    priceClient:r.totalP,src:LEAD_SRC.src,referrer:LEAD_SRC.ref,page:LEAD_SRC.href,source:srcLabel(),ts:new Date().toISOString()};
+  try{const q=JSON.parse(localStorage.getItem("sd_leads")||"[]");q.push(lead);localStorage.setItem("sd_leads",JSON.stringify(q.slice(-50)));}catch(_){}
+  console.log("[LEAD]",lead);
+  // TODO backend: fetch('/api/lead',{method:'POST',body:JSON.stringify(lead)}) + пинг в Telegram менеджеру
   downloadSmeta();
   $("#formView").style.display="none";$("#doneTop").style.display="block";$("#doneSub").textContent=(name?name+", ":"")+"смета скачана";
   $("#leadForm").style.display="none";$("#doneView").style.display="block";
@@ -939,7 +949,8 @@ $("#copyBtn").addEventListener("click",e=>copy(smetaText(false),e.target));
 $("#copyMgr").addEventListener("click",e=>copy(smetaText(true),e.target));
 
 USE3D=false; updateHouseImg(state);
-areaIn.style.setProperty("--fill",((145-60)/340*100)+"%");
+// префилл площади, если пришли по ссылке проекта (?area=)
+(function(){const a=parseInt(LEAD_SRC.area,10);if(a>=60&&a<=400){areaIn.value=Math.round(a/5)*5;syncArea();}else{areaIn.style.setProperty("--fill",((145-60)/340*100)+"%");}})();
 render();
 </script>
 <script type="module" src="house3d.js"></script>
