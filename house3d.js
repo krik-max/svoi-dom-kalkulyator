@@ -134,8 +134,10 @@ function buildHouse(st){
   const fh=3.1,H=fh*st.floors, mat=claddingMat(st.facade);
   const base=new THREE.Mesh(new RoundedBoxGeometry(w+.3,.6,d+.3,2,.05),matBase);base.position.y=.3;base.castShadow=base.receiveShadow=true;g.add(base);
   const walls=new THREE.Mesh(new RoundedBoxGeometry(w,H,d,3,.09),mat);walls.position.y=.6+H/2;walls.castShadow=walls.receiveShadow=true;g.add(walls);
-  const wood=new THREE.Mesh(new RoundedBoxGeometry(Math.min(3.4,w*.3),H,.18,2,.05),matWood);
-  wood.position.set(0,.6+H/2,d/2+.03);wood.castShadow=true;g.add(wood);
+  // входной портал: тёмная ниша по проёму двери (без глухого щита во всю стену)
+  const portalW=Math.min(2.0,w*.2), portalH=3.0, pz=d/2+.04;
+  const niche=new THREE.Mesh(new THREE.BoxGeometry(portalW,portalH,.07),matFrame);
+  niche.position.set(0,.5+portalH/2,pz);niche.castShadow=true;g.add(niche);
   if(st.floors===2){const band=new THREE.Mesh(new THREE.BoxGeometry(w+.14,.12,d+.14),matFrame);band.position.y=.6+fh;g.add(band);}
   const yTop=.6+H, ov=.7;
   if(st.roof==='flat'){
@@ -144,10 +146,6 @@ function buildHouse(st){
   }else{
     const rh=Math.min(2.6,w*.26);
     const roof=new THREE.Mesh(gableGeom(w+ov*2,d+ov*2,rh),matRoof);roof.position.y=yTop;roof.castShadow=true;g.add(roof);
-    const gable=new THREE.Mesh(new THREE.BoxGeometry(Math.min(3.4,w*.3),rh*.9,.16),matWood);gable.position.set(0,yTop+rh*.42,d/2+.02);g.add(gable);
-    const ch=new THREE.Mesh(new THREE.BoxGeometry(.7,1.7,.7),matBase);ch.position.set(w*.26,yTop+rh*.7,-d*.1);ch.castShadow=true;g.add(ch);
-    if(st.floors===2){const gg=new THREE.Mesh(new THREE.BoxGeometry(2.0,rh*.8,.05),matGlass);gg.position.set(0,yTop+rh*.4,d/2+.11);g.add(gg);
-      const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,rh*.75),matGlow);gl.position.set(0,yTop+rh*.4,d/2+.02);g.add(gl);}
   }
   const nWin=clamp(Math.round(w/3),2,6), innerW=w*.74;
   const rows=st.floors===2?[.6+fh*.5,.6+fh+fh*.5]:[.6+fh*.5];
